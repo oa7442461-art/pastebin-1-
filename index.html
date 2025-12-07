@@ -1,0 +1,257 @@
+ index.html 
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Pastebin</title>
+<style>
+/* ----- General ----- */
+body {
+    margin: 0;
+    font-family: 'Courier New', monospace;
+    background: #000;
+    color: #0f0;
+}
+header {
+    height: 50px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 15px;
+    background: #111;
+    border-bottom: 2px solid #0ff;
+}
+header h1 {
+    margin: 0;
+    font-size: 20px;
+    color: #0ff;
+}
+button {
+    background: #0ff;
+    border: none;
+    color: #000;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-weight: bold;
+}
+button:hover {
+    background: #0f0;
+}
+
+/* ----- Admin Panel ----- */
+#adminPanel {
+    position: fixed;
+    top: 60px;
+    right: 10px;
+    background: #111;
+    border: 2px solid #0ff;
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+    z-index: 1000;
+}
+#adminPanel input {
+    margin-bottom: 5px;
+    padding: 5px;
+    background: #000;
+    border: 1px solid #0ff;
+    color: #0f0;
+}
+
+/* ----- Paste Container ----- */
+.container {
+    padding: 20px;
+    max-width: 700px;
+    margin: 0 auto;
+}
+.paste {
+    position: relative;
+    background: #111;
+    border-left: 3px solid #0ff;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 3px;
+    display: flex;
+    justify-content: space-between;
+    transition: 0.3s;
+}
+.paste:hover {
+    box-shadow: 0 0 10px #0ff;
+}
+.paste-title {
+    font-weight: bold;
+    color: #0ff;
+}
+.paste-content {
+    margin-top: 5px;
+}
+
+/* ----- Comment Panel ----- */
+.comment-panel {
+    position: absolute;
+    top: 0;
+    right: -250px;
+    width: 240px;
+    height: 100%;
+    background: #000;
+    border-left: 2px solid #0ff;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    transition: right 0.3s;
+}
+.comment-panel.show {
+    right: 0;
+}
+.comment-panel input {
+    background: #111;
+    border: 1px solid #0ff;
+    color: #0f0;
+    margin-bottom: 5px;
+    padding: 5px;
+}
+.comment-panel button {
+    margin-bottom: 5px;
+}
+
+/* ----- Comments ----- */
+.comments p {
+    margin: 3px 0;
+    color: #0f0;
+}
+
+/* ----- Signup Modal ----- */
+#signupModal {
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.95);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction: column;
+    z-index:2000;
+}
+#signupModal input {
+    margin:5px;
+    padding:5px;
+    background:#111;
+    border:1px solid #0ff;
+    color:#0f0;
+}
+#signupModal button {
+    margin:5px;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Neon Pastebin</h1>
+    <button onclick="toggleAdmin()">Admin</button>
+</header>
+
+<div id="adminPanel">
+    <input type="password" id="adminPass" placeholder="Password">
+    <button onclick="loginAdmin()">Login</button>
+    <div id="adminContent" style="display:none;">
+        <p>Admin controls here</p>
+        <button onclick="logoutAdmin()">Logout</button>
+    </div>
+</div>
+
+<div class="container">
+    <div>
+        <input type="text" id="pasteTitle" placeholder="Paste title">
+        <textarea id="pasteContent" rows="3" placeholder="Your paste..."></textarea>
+        <button onclick="addPaste()">Post Paste</button>
+    </div>
+    <div id="pastes"></div>
+</div>
+
+<div id="signupModal">
+    <h2>Sign Up</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="signup()">Sign Up</button>
+    <button onclick="skipSignup()">Skip</button>
+</div>
+
+<script>
+// ----- Admin Panel -----
+function toggleAdmin() {
+    const panel = document.getElementById('adminPanel');
+    panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+}
+function loginAdmin() {
+    const input = document.getElementById('adminPass').value;
+    if (input === 'password') { // demo password
+        document.getElementById('adminContent').style.display = 'block';
+        alert('Admin logged in!');
+    } else {
+        alert('Wrong password');
+    }
+}
+function logoutAdmin() {
+    document.getElementById('adminContent').style.display = 'none';
+}
+
+// ----- Paste / Comment -----
+function addPaste() {
+    const title = document.getElementById('pasteTitle').value || 'Untitled';
+    const content = document.getElementById('pasteContent').value;
+    if(!content) return alert('Paste cannot be empty');
+
+    const pasteDiv = document.createElement('div');
+    pasteDiv.className = 'paste';
+    pasteDiv.innerHTML = `
+        <div>
+            <div class="paste-title">${title}</div>
+            <div class="paste-content">${content.replace(/\n/g,'<br>')}</div>
+        </div>
+        <div>
+            <button onclick="toggleComments(this)">💬</button>
+            <div class="comment-panel">
+                <input type="text" placeholder="Add comment">
+                <button onclick="addComment(this)">Add</button>
+                <div class="comments"></div>
+            </div>
+        </div>
+    `;
+    document.getElementById('pastes').prepend(pasteDiv);
+    document.getElementById('pasteTitle').value = '';
+    document.getElementById('pasteContent').value = '';
+}
+function toggleComments(btn) {
+    const panel = btn.nextElementSibling;
+    panel.classList.toggle('show');
+}
+function addComment(btn) {
+    const input = btn.previousElementSibling;
+    const comment = input.value;
+    if(!comment) return;
+    const commentsDiv = btn.nextElementSibling;
+    const p = document.createElement('p');
+    p.textContent = comment;
+    commentsDiv.appendChild(p);
+    input.value = '';
+}
+
+// ----- Signup -----
+function signup() {
+    const user = document.getElementById('username').value;
+    const pass = document.getElementById('password').value;
+    if(!user || !pass) return alert('Fill in all fields');
+    alert(`Signed up as ${user}`);
+    document.getElementById('signupModal').style.display='none';
+}
+function skipSignup() {
+    document.getElementById('signupModal').style.display='none';
+}
+</script>
+
+</body>
+</html>
